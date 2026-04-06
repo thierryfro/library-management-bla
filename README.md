@@ -1,63 +1,63 @@
 # Library Management System
 
-**História de usuário (guia de produto):** como *membro*, quero pesquisar o acervo e registrar empréstimos quando houver exemplar disponível, acompanhando vencimentos e atrasos; como *bibliotecário*, quero manter o catálogo, registrar devoluções e monitorar circulação, o que vence no dia e atrasos por membro.
+**User story (product guide):** as a *member*, I want to search the catalog and borrow books when copies are available, while tracking due dates and overdue status; as a *librarian*, I want to manage the catalog, register returns, and monitor circulation, due-today items, and overdue members.
 
-Monorepo do exercício técnico BLA: API **Rails 7 (modo API)** + SPA **React (Vite)** com PostgreSQL, autenticação **JWT** (Bearer) via **Devise**, autorização **Pundit**, empréstimos com **lock de linha + índice único parcial** para integridade sob concorrência, e suíte **RSpec** cobrindo autenticação, livros, empréstimos e painéis.
+BLA technical exercise monorepo: **Rails 7 API** + **React SPA (Vite)** with PostgreSQL, **JWT** (Bearer) authentication via **Devise**, **Pundit** authorization, borrowing integrity with row locking + partial unique index, and an **RSpec** suite covering auth, books, borrowings, and dashboards.
 
-## Regras de negócio (resumo)
+## Business rules (summary)
 
-- **Papéis:** `librarian` e `member`. Registro público sempre cria `member`.
-- **Livros:** apenas bibliotecário cria/edita/exclui. Exclusão bloqueada se existir empréstimo associado (`restrict_with_error`).
-- **Busca:** parâmetro `q` em `GET /api/v1/books` (título, autor ou gênero, `ILIKE`).
-- **Empréstimo:** só `member`; `due_at` é sempre `borrowed_at + 2 semanas` (não é enviado pelo cliente); não pode haver mais de um empréstimo **ativo** `(user, book)`; disponibilidade = `total_copies` − empréstimos ativos.
-- **Devolução:** `PATCH /api/v1/borrowings/:id` com `{ "borrowing": { "returned": true } }` — apenas bibliotecário.
-- **DELETE** em empréstimos: **403** (política explícita; sem exclusão de negócio).
-- **Painel bibliotecário:** total de livros, empréstimos ativos, quantos **vencem hoje** (calendário `Time.zone`) e membros com empréstimo ativo **atrasado** (`due_at` antes do início do dia atual).
-- **Painel membro:** empréstimos ativos, `due_at`, flag `overdue`.
+- **Roles:** `librarian` and `member`. Public registration always creates a `member`.
+- **Books:** only librarians can create/update/delete. Deletion is blocked when related borrowings exist (`restrict_with_error`).
+- **Search:** `q` parameter on `GET /api/v1/books` (title, author, or genre using `ILIKE`).
+- **Borrowing:** only `member`; `due_at` is always `borrowed_at + 2 weeks` (never accepted from the client); no more than one **active** borrowing per `(user, book)`; availability = `total_copies` - active borrowings.
+- **Returning:** `PATCH /api/v1/borrowings/:id` with `{ "borrowing": { "returned": true } }` - librarian only.
+- **DELETE** on borrowings: **403** (explicit policy; no business deletion flow).
+- **Librarian dashboard:** total books, active borrowings, due-today count (`Time.zone` calendar), and members with active overdue borrowings (`due_at` before start of current day).
+- **Member dashboard:** active borrowings, `due_at`, and `overdue` flag.
 
-## Pré-requisitos
+## Prerequisites
 
 - Ruby 3.2+
-- PostgreSQL acessível em desenvolvimento (socket ou configure `database.yml`)
-- Node 20+ (recomendado) para o frontend
+- PostgreSQL available in development (socket or configure `database.yml`)
+- Node 20+ (recommended) for frontend
 
 ## Backend
 
 ```bash
 bundle install
 bin/rails db:create db:migrate db:seed
-JWT_SECRET=uma_string_longa_segura bin/rails s -p 3000
+JWT_SECRET=a_long_secure_string bin/rails s -p 3000
 ```
 
-Variáveis úteis:
+Useful variables:
 
-- `JWT_SECRET` — opcional em desenvolvimento (fallback: `secret_key_base` das credentials).
-- `FRONTEND_ORIGIN` — origem CORS (padrão `http://localhost:5173`).
+- `JWT_SECRET` - optional in development (fallback: `secret_key_base` from credentials).
+- `FRONTEND_ORIGIN` - CORS origin (default `http://localhost:5173`).
 
-### Credenciais de demo (após `db:seed`)
+### Demo credentials (after `db:seed`)
 
-- Bibliotecário: `librarian@demo.local` / `demo123456`
-- Membro: `alice.member@demo.local` ou `bob.member@demo.local` / `demo123456`
+- Librarian: `librarian@demo.local` / `demo123456`
+- Member: `alice.member@demo.local` or `bob.member@demo.local` / `demo123456`
 
-### Testes
+### Tests
 
 ```bash
 bundle exec rspec
 ```
 
-### Rastreabilidade PDF → specs (principal)
+### PDF traceability -> specs (main)
 
-| Tema do PDF | Onde está coberto |
-|-------------|-------------------|
-| Auth registro/login/logout | `spec/requests/api/v1/auth_spec.rb` |
-| Papéis librarian/member | factories + `book_policy` / `borrowing_policy` |
-| Só librarian muta livros | `spec/requests/api/v1/books_spec.rb`, `spec/policies/book_policy_spec.rb` |
-| Busca livros | `spec/models/book_spec.rb`, `spec/requests/api/v1/books_spec.rb` |
-| CRUD livros (HTTP) | `books_spec` (index/show/create/update/delete) |
-| Emprestar / regras / 2 semanas | `spec/services/library/borrow_book_spec.rb`, `borrow_book_concurrency_spec.rb`, `borrowings_spec` |
-| Devolver | `return_book_spec`, `borrowings_spec` |
-| Escopo empréstimos (index/show) | `spec/requests/api/v1/borrowings_spec.rb` |
-| Painéis + due today / overdue | `spec/requests/api/v1/dashboards_spec.rb` (`travel_to`) |
+| PDF topic | Coverage |
+|-----------|----------|
+| Auth register/login/logout | `spec/requests/api/v1/auth_spec.rb` |
+| Roles librarian/member | factories + `book_policy` / `borrowing_policy` |
+| Only librarian mutates books | `spec/requests/api/v1/books_spec.rb`, `spec/policies/book_policy_spec.rb` |
+| Book search | `spec/models/book_spec.rb`, `spec/requests/api/v1/books_spec.rb` |
+| Books CRUD (HTTP) | `books_spec` (index/show/create/update/delete) |
+| Borrow / rules / 2 weeks | `spec/services/library/borrow_book_spec.rb`, `borrow_book_concurrency_spec.rb`, `borrowings_spec` |
+| Return flow | `return_book_spec`, `borrowings_spec` |
+| Borrowings scope (index/show) | `spec/requests/api/v1/borrowings_spec.rb` |
+| Dashboards + due today / overdue | `spec/requests/api/v1/dashboards_spec.rb` (`travel_to`) |
 
 ## Frontend
 
@@ -68,29 +68,29 @@ echo 'VITE_API_URL=http://localhost:3000' > .env.local
 npm run dev
 ```
 
-Abra `http://localhost:5173`. O proxy não é obrigatório: o cliente usa `VITE_API_URL`.
+Open `http://localhost:5173`. A proxy is not required because the client uses `VITE_API_URL`.
 
-## API (prefixo `/api/v1`)
+## API (prefix `/api/v1`)
 
-| Método | Caminho | Uso |
-|--------|---------|-----|
+| Method | Path | Usage |
+|--------|------|-------|
 | POST | `/auth/register` | JSON `user: { email, password, password_confirmation }` |
-| POST | `/auth/login` | idem |
-| DELETE | `/auth/logout` | Stateless JWT — cliente descarta o token |
-| CRUD | `/books` | Ver políticas acima |
-| CRUD | `/borrowings` | `create` membro; `update` devolução bibliotecário; `destroy` proibido |
-| GET | `/librarian/dashboard` | JWT bibliotecário |
-| GET | `/member/dashboard` | JWT membro |
+| POST | `/auth/login` | same shape as register |
+| DELETE | `/auth/logout` | Stateless JWT - client discards token |
+| CRUD | `/books` | See policies above |
+| CRUD | `/borrowings` | `create` for member; `update` return for librarian; `destroy` forbidden |
+| GET | `/librarian/dashboard` | Librarian JWT |
+| GET | `/member/dashboard` | Member JWT |
 
-Respostas de erro seguem o formato `{ "errors": [ { "code", "title", "field?" } ] }`.
+Error responses use `{ "errors": [ { "code", "title", "field?" } ] }`.
 
-## Arquitetura (camadas)
+## Architecture (layers)
 
-- **Controllers** (`app/controllers/api/v1`) — autenticação JWT, `authorize`, orquestração.
-- **Policies** — Pundit por recurso e painel.
-- **Casos de uso** — `Library::BorrowBook`, `Library::ReturnBook` (transação + `lock` no livro).
-- **Consultas agregadas** — `Library::LibrarianDashboard`, `Library::MemberDashboard`.
+- **Controllers** (`app/controllers/api/v1`) - JWT auth, `authorize`, orchestration.
+- **Policies** - Pundit per resource/dashboard.
+- **Use cases** - `Library::BorrowBook`, `Library::ReturnBook` (transaction + row lock).
+- **Aggregate queries** - `Library::LibrarianDashboard`, `Library::MemberDashboard`.
 
-## Documentação GenAI (tarefas)
+## GenAI documentation
 
-Ver [GENAI_TASK_API.md](GENAI_TASK_API.md) — prompt, amostra de código, validação e revisão crítica do output de IA para uma API de *tasks*.
+See [GENAI_TASK_API.md](GENAI_TASK_API.md) for prompt, representative output, validation steps, and critical review of AI-generated code for a task API.

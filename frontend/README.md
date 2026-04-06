@@ -1,22 +1,22 @@
 # Frontend — Library Management
 
-React + TypeScript + Vite. Estado remoto com **TanStack Query**; autenticação Bearer guardada em `localStorage` (`library_jwt`).
+React + TypeScript + Vite. Remote state is managed with **TanStack Query**; Bearer authentication is persisted in `localStorage` (`library_jwt`).
 
-**UI:** The demo interface is in English (aligned with the exercise PDF).
+**UI:** The demo interface is fully in English (aligned with the exercise PDF).
 
-## Desenvolvimento
+## Development
 
 ```bash
 npm install
-cp .env.development .env.local   # ou defina VITE_API_URL
+cp .env.development .env.local   # or set VITE_API_URL manually
 npm run dev
 ```
 
-`VITE_API_URL` deve apontar para a API Rails (padrão `http://localhost:3000`).
+`VITE_API_URL` should point to the Rails API (default `http://localhost:3000`).
 
-## Estrutura
+## Structure
 
-- `src/api/client.ts` — cliente HTTP e formato de erro único.
-- `src/api/libraryApi.ts` — endpoints `/api/v1/*`.
-- `src/context/SessionContext.tsx` — sessão e login/registro/logout.
-- `src/pages/*` — telas por fluxo (catálogo, empréstimos, painéis).
+- `src/api/client.ts` - HTTP client and normalized API error format.
+- `src/api/libraryApi.ts` - `/api/v1/*` endpoint wrappers.
+- `src/context/SessionContext.tsx` - session and auth actions (login/register/logout).
+- `src/pages/*` - route-level screens (catalog, borrowings, dashboards).
