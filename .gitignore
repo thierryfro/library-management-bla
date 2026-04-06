@@ -1,0 +1,13 @@
+/.bundle
+/log/*
+/tmp/*
+!/log/.keep
+!/tmp/.keep
+/storage/*
+/vendor/bundle
+.byebug_history
+config/master.key
+*.swp
+.DS_Store
+node_modules
+frontend/dist
