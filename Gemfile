@@ -6,7 +6,7 @@ gem "puma", ">= 5.0"
 gem "bootsnap", require: false
 gem "tzinfo-data", platforms: %i[windows jruby]
 
-gem "devise", "~> 4.9"
+gem "devise", "~> 5.0"
 gem "jwt", "~> 2.8"
 gem "pundit", "~> 2.4"
 gem "rack-cors"
