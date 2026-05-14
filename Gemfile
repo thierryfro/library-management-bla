@@ -7,7 +7,7 @@ gem "bootsnap", require: false
 gem "tzinfo-data", platforms: %i[windows jruby]
 
 gem "devise", "~> 4.9"
-gem "jwt", "~> 2.8"
+gem "jwt", "~> 3.2"
 gem "pundit", "~> 2.4"
 gem "rack-cors"
 
